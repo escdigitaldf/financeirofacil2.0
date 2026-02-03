@@ -21,3 +21,6 @@ Entregar uma base sólida para evolução do produto com requisitos claros, mód
 2. Definir stack e padrões de arquitetura descritos em `docs/architecture.md`.
 3. Implementar modelo de dados com base em `docs/data-model.md`.
 4. Criar serviços e APIs com base no esquema em `db/schema.sql`.
+
+## Backend inicial
+Veja instruções e endpoints iniciais em `backend/README.md`.
