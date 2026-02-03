@@ -28,3 +28,9 @@ uvicorn backend.app:app --reload
 - `POST /contas-bancarias`
 - `GET /contas-bancarias`
 - `GET /contas-bancarias/{conta_id}`
+- `POST /plano-contas`
+- `GET /plano-contas`
+- `GET /plano-contas/{plano_id}`
+- `POST /centros-custo`
+- `GET /centros-custo`
+- `GET /centros-custo/{centro_id}`

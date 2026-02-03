@@ -35,6 +35,28 @@ class ContaBancaria(ContaBancariaCreate):
     id: UUID
 
 
+class PlanoContaCreate(BaseModel):
+    empresa_id: UUID
+    codigo: str
+    descricao: str
+    nivel: int
+    parent_id: Optional[UUID] = None
+
+
+class PlanoConta(PlanoContaCreate):
+    id: UUID
+
+
+class CentroCustoCreate(BaseModel):
+    empresa_id: UUID
+    codigo: str
+    descricao: str
+
+
+class CentroCusto(CentroCustoCreate):
+    id: UUID
+
+
 @app.get("/health")
 def healthcheck():
     return {"status": "ok"}
@@ -151,5 +173,121 @@ def get_conta_bancaria(conta_id: UUID):
 
     if not result:
         raise HTTPException(status_code=404, detail="Conta bancária não encontrada")
+
+    return result
+
+
+@app.post("/plano-contas", response_model=PlanoConta)
+def create_plano_conta(payload: PlanoContaCreate):
+    query = """
+        INSERT INTO plano_contas (empresa_id, codigo, descricao, nivel, parent_id)
+        VALUES (%s, %s, %s, %s, %s)
+        RETURNING id, empresa_id, codigo, descricao, nivel, parent_id
+    """
+    with get_cursor() as cursor:
+        cursor.execute(
+            query,
+            (
+                str(payload.empresa_id),
+                payload.codigo,
+                payload.descricao,
+                payload.nivel,
+                str(payload.parent_id) if payload.parent_id else None,
+            ),
+        )
+        return cursor.fetchone()
+
+
+@app.get("/plano-contas", response_model=List[PlanoConta])
+def list_plano_contas(empresa_id: Optional[UUID] = None):
+    base_query = """
+        SELECT id, empresa_id, codigo, descricao, nivel, parent_id
+        FROM plano_contas
+    """
+    filters = []
+    params = []
+
+    if empresa_id:
+        filters.append("empresa_id = %s")
+        params.append(str(empresa_id))
+
+    if filters:
+        base_query += " WHERE " + " AND ".join(filters)
+
+    base_query += " ORDER BY codigo"
+
+    with get_cursor() as cursor:
+        cursor.execute(base_query, params)
+        return cursor.fetchall()
+
+
+@app.get("/plano-contas/{plano_id}", response_model=PlanoConta)
+def get_plano_conta(plano_id: UUID):
+    query = """
+        SELECT id, empresa_id, codigo, descricao, nivel, parent_id
+        FROM plano_contas
+        WHERE id = %s
+    """
+    with get_cursor() as cursor:
+        cursor.execute(query, (str(plano_id),))
+        result = cursor.fetchone()
+
+    if not result:
+        raise HTTPException(status_code=404, detail="Plano de contas não encontrado")
+
+    return result
+
+
+@app.post("/centros-custo", response_model=CentroCusto)
+def create_centro_custo(payload: CentroCustoCreate):
+    query = """
+        INSERT INTO centros_custo (empresa_id, codigo, descricao)
+        VALUES (%s, %s, %s)
+        RETURNING id, empresa_id, codigo, descricao
+    """
+    with get_cursor() as cursor:
+        cursor.execute(
+            query,
+            (str(payload.empresa_id), payload.codigo, payload.descricao),
+        )
+        return cursor.fetchone()
+
+
+@app.get("/centros-custo", response_model=List[CentroCusto])
+def list_centros_custo(empresa_id: Optional[UUID] = None):
+    base_query = """
+        SELECT id, empresa_id, codigo, descricao
+        FROM centros_custo
+    """
+    filters = []
+    params = []
+
+    if empresa_id:
+        filters.append("empresa_id = %s")
+        params.append(str(empresa_id))
+
+    if filters:
+        base_query += " WHERE " + " AND ".join(filters)
+
+    base_query += " ORDER BY codigo"
+
+    with get_cursor() as cursor:
+        cursor.execute(base_query, params)
+        return cursor.fetchall()
+
+
+@app.get("/centros-custo/{centro_id}", response_model=CentroCusto)
+def get_centro_custo(centro_id: UUID):
+    query = """
+        SELECT id, empresa_id, codigo, descricao
+        FROM centros_custo
+        WHERE id = %s
+    """
+    with get_cursor() as cursor:
+        cursor.execute(query, (str(centro_id),))
+        result = cursor.fetchone()
+
+    if not result:
+        raise HTTPException(status_code=404, detail="Centro de custo não encontrado")
 
     return result
